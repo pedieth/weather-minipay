@@ -1,4 +1,4 @@
-import {USDT,USDC,CHAIN_ID,parseChallenge,selectAccept,selectUsdt,formatUsd,transferData,balanceData,paymentHeader,typedData,parsePending,shouldClearPending,waitForReceipt,friendlyError,Once,type Provider,type Accept} from "./payment";
+import {USDT,USDC,CHAIN_ID,parseChallenge,selectAccept,selectUsdt,miniPayAmount,formatUsd,transferData,balanceData,paymentHeader,typedData,parsePending,shouldClearPending,waitForReceipt,friendlyError,Once,type Provider,type Accept} from "./payment";
 const CITIES:Record<string,[number,number]>={NYC:[40.71,-74.01],Chicago:[41.88,-87.63],Miami:[25.76,-80.19],Houston:[29.76,-95.37],LA:[34.05,-118.24],Boston:[42.36,-71.06],SF:[37.77,-122.42],Denver:[39.74,-104.99],Seattle:[47.61,-122.33],Atlanta:[33.75,-84.39],London:[51.51,-0.13],Toronto:[43.65,-79.38],Paris:[48.86,2.35],Tokyo:[35.68,139.69],Dubai:[25.2,55.27],Istanbul:[41.01,28.98]};
 const $=(id:string)=>document.getElementById(id)!;const cityEl=$("city") as HTMLInputElement,ask=$("ask") as HTMLButtonElement,status=$("status"),result=$("result");
 $("cities").innerHTML=Object.keys(CITIES).map(c=>`<option value="${c}">`).join("");
@@ -30,16 +30,16 @@ async function payMiniPay(city:string){
  localStorage.removeItem("pending-payment");
  const accepts=await liveAccepts(city);
  await connect();let token:any=null;let accept:Accept|null=null;
- for(const t of [USDT,USDC]){let a:Accept;try{a=selectAccept(accepts,t.address)}catch{continue}const price=BigInt(a.amount);
+ for(const t of [USDT,USDC]){let a:Accept;try{a=selectAccept(accepts,t.address)}catch(e:any){if(/Nothing was charged/.test(e?.message??""))throw e;continue}const price=miniPayAmount(a);
   const bal=BigInt(await eth!.request({method:"eth_call",params:[{to:t.address,data:balanceData(account)},"latest"]}));let fee=5000n;
   try{const gas=BigInt(await eth!.request({method:"eth_estimateGas",params:[{from:account,to:t.address,data:transferData(a.payTo,price),feeCurrency:t.feeCurrency}]}));const gp=BigInt(await eth!.request({method:"eth_gasPrice",params:[t.feeCurrency]}));fee=gas*gp*12n/10n/1000000000000n;if(fee<1000n)fee=1000n}catch{}
   if(bal>=price+fee){token=t;accept=a;break}}
  if(!token||!accept)throw new Error("Not enough USDT or USDC for the price plus the network fee.");
- const price=BigInt(accept.amount);
- status.textContent=`Confirm ${formatUsd(accept.amount)} ${token.symbol} in MiniPay...`;
+ const price=miniPayAmount(accept);
+ status.textContent=`Confirm ${formatUsd(price.toString())} ${token.symbol} in MiniPay...`;
  const tx=await eth!.request({method:"eth_sendTransaction",params:[{from:account,to:token.address,data:transferData(accept.payTo,price),feeCurrency:token.feeCurrency}]});
  localStorage.setItem("pending-payment",JSON.stringify({tx,city,ts:Date.now()}));status.textContent="Payment sent. Waiting for confirmation...";
- await waitForReceipt(eth!,tx);status.textContent="Payment confirmed. Waiting for the agent...";
+ await waitForReceipt(eth!,tx,30,2000,undefined,()=>localStorage.removeItem("pending-payment"));status.textContent="Payment confirmed. Waiting for the agent...";
  const b=await redeem(tx,city);localStorage.removeItem("pending-payment");return b}
 async function payX402(city:string){
  await connect();
