@@ -1,0 +1,26 @@
+{
+  "name": "weather-minipay",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "preview": "vite preview",
+    "lint": "eslint src tests --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "e2e": "playwright test",
+    "qa": "npm run lint && npm run typecheck && npm test && npm run build && npm run e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "eslint": "^10.17.0",
+    "happy-dom": "^17.0.0",
+    "typescript": "^5.0.0",
+    "typescript-eslint": "^8.75.0",
+    "vite": "^6.0.0",
+    "vitest": "^3.0.0"
+  }
+}
