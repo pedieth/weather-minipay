@@ -1,13 +1,20 @@
 import {describe,it,expect,vi} from "vitest";
-import {parseChallenge,selectUsdt,paymentHeader,transferData,friendlyError,Once,USDT,PAY_TO} from "../src/payment";
-const accept={scheme:"exact",network:"eip155:42220",amount:"10000",asset:USDT.address,payTo:PAY_TO,maxTimeoutSeconds:300,extra:{name:"Tether USD",version:"1"}};
+import {parseChallenge,selectAccept,selectUsdt,formatUsd,paymentHeader,typedData,transferData,parsePending,shouldClearPending,waitForReceipt,friendlyError,Once,USDT,USDC} from "../src/payment";
+const accept={scheme:"exact",network:"eip155:42220",amount:"10000",asset:USDT.address,payTo:"0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51",maxTimeoutSeconds:300,extra:{name:"Tether USD",version:"1"}};
 describe("payment flow",()=>{
  it("parses 402 header challenge",()=>{const h=btoa(JSON.stringify({accepts:[accept]}));expect(parseChallenge(h,null)).toEqual([accept])});
  it("parses body challenge and selects USDT",()=>{expect(selectUsdt(parseChallenge(null,{accepts:[accept]}))).toEqual(accept)});
- it("rejects price increase and wrong recipient",()=>{expect(()=>selectUsdt([{...accept,amount:"20000"}])).toThrow(/price changed/);expect(()=>selectUsdt([{...accept,payTo:"0x0000000000000000000000000000000000000001"}])).toThrow(/recipient/)});
+ it("uses live price and recipient from the challenge",()=>{const live={...accept,amount:"25000",payTo:"0x0000000000000000000000000000000000000001"};expect(selectUsdt([live])).toEqual(live);expect(formatUsd(live.amount)).toBe("$0.025");expect(selectAccept([{...accept,asset:USDC.address}],USDC.address).asset).toBe(USDC.address)});
+ it("rejects malformed live price or recipient",()=>{expect(()=>selectUsdt([{...accept,amount:"0"}])).toThrow(/invalid price/);expect(()=>selectUsdt([{...accept,payTo:"nope"}])).toThrow(/invalid payment recipient/)});
  it("builds x402 payment header",()=>{const {header,payload}=paymentHeader(accept,"0x1111111111111111111111111111111111111111","0xsig","0x"+"00".repeat(32),1000);expect(JSON.parse(atob(header))).toEqual(payload);expect(payload.payload.authorization.value).toBe("10000")});
- it("encodes MiniPay transfer",()=>{expect(transferData(PAY_TO,10000n)).toMatch(/^0xa9059cbb[0-9a-f]{128}$/)});
+ it("encodes MiniPay transfer",()=>{expect(transferData(accept.payTo,10000n)).toMatch(/^0xa9059cbb[0-9a-f]{128}$/)});
  it("maps errors",()=>{expect(friendlyError({code:4001})).toMatch(/cancelled/);expect(friendlyError(new Error("insufficient funds"))).toMatch(/Not enough/);expect(friendlyError(new TypeError("fetch"))).toMatch(/unreachable/)});
+ it("signed window matches header window for one shared time",()=>{const now=1700000000;const td=typedData(accept,"0x1111111111111111111111111111111111111111","0x"+"00".repeat(32),now);const {payload}=paymentHeader(accept,"0x1111111111111111111111111111111111111111","0xsig","0x"+"00".repeat(32),now);expect(td.message.validAfter).toBe(payload.payload.authorization.validAfter);expect(td.message.validBefore).toBe(payload.payload.authorization.validBefore);expect(td.message.to).toBe(accept.payTo);expect(td.message.value).toBe(accept.amount)});
+ it("pending payment expires after 30 minutes",()=>{const now=1700000000000;expect(parsePending(JSON.stringify({tx:"0x1",city:"London",ts:now-29*60*1000}),now)?.tx).toBe("0x1");expect(parsePending(JSON.stringify({tx:"0x1",city:"London",ts:now-31*60*1000}),now)).toBeNull();expect(parsePending("junk",now)).toBeNull();expect(parsePending(null,now)).toBeNull()});
+ it("legacy pending without timestamp is stamped, not stranded",()=>{const now=1700000000000;expect(parsePending(JSON.stringify({tx:"0x1",city:"London"}),now)).toEqual({tx:"0x1",city:"London",ts:now})});
+ it("clears pending only on terminal agent statuses",()=>{for(const s of [400,402,409,410])expect(shouldClearPending(s)).toBe(true);for(const s of [200,404,500,502,503])expect(shouldClearPending(s)).toBe(false)});
+ it("waits for the MiniPay receipt before redeeming",async()=>{let calls=0;const eth={request:async()=>++calls<3?null:{status:"0x1"}};await expect(waitForReceipt(eth,"0x1",5,0,async()=>{})).resolves.toEqual({status:"0x1"});expect(calls).toBe(3)});
+ it("receipt wait fails on revert and on timeout",async()=>{await expect(waitForReceipt({request:async()=>({status:"0x0"})},"0x1",3,0,async()=>{})).rejects.toThrow(/failed on chain/);await expect(waitForReceipt({request:async()=>null},"0x1",2,0,async()=>{})).rejects.toThrow(/still confirming/)});
  it("prevents double payment runs",async()=>{const once=new Once();const fn=vi.fn(async()=>{await new Promise(r=>setTimeout(r,20));return 1});const [a,b]=await Promise.all([once.run(fn),once.run(fn)]);expect(fn).toHaveBeenCalledTimes(1);expect([a,b]).toContain(undefined)});
 });
 describe("no-wallet smoke",()=>{
