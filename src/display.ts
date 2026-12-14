@@ -20,7 +20,7 @@ export function fmtTemp(v:unknown,round=false):string{
 export type Unit="C"|"F";
 export const toUnit=(c:unknown,unit:Unit):unknown=>isNum(c)&&unit==="F"?c*9/5+32:c;
 
-/** Unit the whole answer is shown in: the paid briefing's unit when it gives one (US cities answer in °F), otherwise °C (Open-Meteo default). */
+/** Unit the whole answer is shown in: the paid briefing's unit when it gives one (US cities answer in °F), otherwise °C (MET Norway default). */
 export function displayUnit(brief:any):Unit{
  const u=String(brief?.unit??"").replace(/°/g,"").trim().toUpperCase();return u==="F"?"F":"C";
 }
@@ -31,7 +31,7 @@ export function tomorrowLine(brief:any):string{
  return `Tomorrow ${fmtTemp(brief.tomorrowMin)}°${u} to ${fmtTemp(brief.tomorrowMax)}°${u}.`;
 }
 
-/** One 3-day cell's temperature range, converted from Open-Meteo's °C to the answer's unit. */
+/** One 3-day cell's temperature range, converted from the forecast °C to the answer's unit. */
 export function dayRange(minC:unknown,maxC:unknown,unit:Unit):string{
  return `${fmtTemp(toUnit(minC,unit),true)}°–${fmtTemp(toUnit(maxC,unit),true)}°${unit}`;
 }
