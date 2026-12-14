@@ -23,3 +23,18 @@ Settings, About, tap Version until developer mode is confirmed. Settings, Develo
 Follow docs.minipay.xyz submission: app name, description, icon, live HTTPS URL, support contact, and review against MiniPay design and listing standards (USDT first, network fee wording, no connect button, no wallet address shown).
 
 MIT
+
+## Network manifest
+
+Every origin the app contacts:
+
+| Origin | Used for |
+| --- | --- |
+| https://weather-minipay.pages.dev | The app, its static assets, Terms and Privacy pages, and the same-origin `/api` proxy (Cloudflare Pages Function) |
+| https://x402-weather-agent.onrender.com | Paid briefings, reached only server side through the `/api` proxy |
+| https://api.open-meteo.com | 3-day forecast, called from the browser |
+| https://forno.celo.org | Celo RPC, only when a non-MiniPay wallet needs the Celo network added |
+| https://celoscan.io | Outbound link to the payment receipt |
+| https://github.com | Outbound support link |
+
+No third-party scripts, fonts, CSS, analytics or CDNs are loaded. All JavaScript and CSS are bundled and served from the app origin.
