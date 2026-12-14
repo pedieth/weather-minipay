@@ -6,7 +6,7 @@ $("cities").innerHTML=Object.keys(CITIES).map(c=>`<option value="${c}">`).join("
 const eth=(window as any).ethereum as Provider|undefined;const isMiniPay=!!eth?.isMiniPay;let account="";
 const freeUsed=()=>localStorage.getItem("free-used")==="1";
 function refresh(){ask.textContent=freeUsed()?"Pay $0.01 USDT and ask":"Get free answer";$("price").textContent=freeUsed()?"Price: $0.01 USDT on Celo, plus a small network fee. Shown before you confirm.":"First question free. After that: $0.01 USDT per question.";
-$("wallet").textContent=isMiniPay?"MiniPay connected automatically.":eth?"Browser wallet detected. You will connect only when paying.":"No wallet found. Your free answer still works; paid answers need MiniPay or a browser wallet."}
+$("wallet").textContent=isMiniPay?"MiniPay connected automatically.":eth?"Browser wallet detected. You will connect only when paying.":freeUsed()?"Paid answers need MiniPay or a browser wallet.":"No wallet needed for your free answer."}
 refresh();
 async function connect(){if(!eth)throw new Error("No wallet found. Open this in MiniPay or install a browser wallet.");const a=await eth.request({method:"eth_requestAccounts"});account=a[0];
  try{await eth.request({method:"wallet_switchEthereumChain",params:[{chainId:"0x"+CHAIN_ID.toString(16)}]})}catch(e:any){if(e?.code===4902)await eth.request({method:"wallet_addEthereumChain",params:[{chainId:"0xa4ec",chainName:"Celo",nativeCurrency:{name:"CELO",symbol:"CELO",decimals:18},rpcUrls:["https://forno.celo.org"],blockExplorerUrls:["https://celoscan.io"]}]});else if(!isMiniPay)throw e}
@@ -21,8 +21,8 @@ function show(city:string,brief:any,fc:any,paid:boolean){
  const yes=rain!=null?rain>=40:(mm??0)>=1;
  result.className="";result.innerHTML=`<p class="answer">${yes?"Yes, likely rain tomorrow in "+city+".":"No, rain is unlikely tomorrow in "+city+"."}</p>
  <p>${rain!=null?"Rain chance tomorrow: "+rain+"%.":mm!=null?"Expected rain tomorrow: "+mm+" mm.":""} ${tomorrowLine(brief)}</p>
- <div class="days">${(fc?.daily?.time??[]).map((d:string,i:number)=>`<div class="day"><b>${new Date(d+"T12:00").toLocaleDateString("en",{weekday:"short"})}</b><br>${dayRange(fc.daily.temperature_2m_min[i],fc.daily.temperature_2m_max[i],unit)}<br>💧 ${fc.daily.precipitation_sum[i]??0} mm</div>`).join("")}</div>
- <p class="muted">${paid?"Paid briefing from the agent.":"Free answer."} ${fc?" 3-day view: MET Norway.":""}</p>`}
+ <div class="days">${(fc?.daily?.time??[]).map((d:string,i:number)=>`<div class="day${i===1?" tomorrow":""}"><span class="dname">${i===1?"Tomorrow":new Date(d+"T12:00").toLocaleDateString("en",{weekday:"short"})}</span><span class="temp">${dayRange(fc.daily.temperature_2m_min[i],fc.daily.temperature_2m_max[i],unit)}</span><span class="mm">💧 ${Math.round((fc.daily.precipitation_sum[i]??0)*10)/10} mm</span></div>`).join("")}</div>
+ <p class="muted src">${paid?"Paid briefing from the agent. ":""}${fc?"Forecast data: MET Norway.":""}</p>`}
 const sleep=(ms:number)=>new Promise(r=>setTimeout(r,ms));
 async function redeem(tx:string,city:string){for(let i=0;i<10;i++){const r=await fetch("/api/minipay/briefing",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({tx,city})});const b=await r.json().catch(()=>({}));if(r.ok)return b;if(shouldClearPending(r.status)){localStorage.removeItem("pending-payment");throw new Error(b.error||"That payment can no longer be used. Tap again to pay fresh.")}if([404,502,503].includes(r.status)){await sleep(2500);continue}throw new Error(b.error||"The briefing could not be delivered. Your payment stays valid for 30 minutes; tap again to retry without paying again.")}throw new Error("Still confirming. Tap again to retry the same payment, no new charge.")}
 async function liveAccepts(city:string):Promise<Accept[]>{const r=await fetch(`/api/briefing?city=${encodeURIComponent(city)}`);if(r.status!==402)throw new Error("The weather agent is down right now. Nothing was charged.");return parseChallenge(r.headers.get("payment-required"),await r.json().catch(()=>null))}
@@ -57,7 +57,7 @@ async function payX402(city:string){
  const r=await fetch(url,{headers:{"payment-signature":header}});const b=await r.json().catch(()=>({}));if(!r.ok)throw new Error(b.error||"Payment was not accepted. Check your wallet before retrying.");return b}
 const once=new Once();
 ask.onclick=()=>once.run(async()=>{ask.disabled=true;status.className="";try{const city=resolveCity();status.textContent="Checking the sky...";const fc=await forecast(city);
- if(!freeUsed()){show(city,null,fc,false);localStorage.setItem("free-used","1");status.textContent="Free answer done."}
+ if(!freeUsed()){show(city,null,fc,false);localStorage.setItem("free-used","1");status.textContent=""}
  else{const brief=isMiniPay?await payMiniPay(city):await payX402(city);
   const paidCity=briefCity(brief,Object.keys(CITIES))??city;const fcPaid=paidCity===city?fc:await forecast(paidCity).catch(()=>null);
   show(paidCity,brief,fcPaid,true);status.textContent=paidCity===city?"Done.":`Done. This was your earlier paid question for ${paidCity}; tap again for ${city}.`}
