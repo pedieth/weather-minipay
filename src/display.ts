@@ -33,7 +33,7 @@ export function tomorrowLine(brief:any):string{
 
 /** One 3-day cell's temperature range, converted from the forecast °C to the answer's unit. */
 export function dayRange(minC:unknown,maxC:unknown,unit:Unit):string{
- return `${fmtTemp(toUnit(minC,unit),true)}°–${fmtTemp(toUnit(maxC,unit),true)}°${unit}`;
+ return `${fmtTemp(toUnit(minC,unit),true)}° / ${fmtTemp(toUnit(maxC,unit),true)}°${unit}`;
 }
 
 /** The supported city a paid briefing is for, read from the briefing itself (the agent echoes `city`). */
