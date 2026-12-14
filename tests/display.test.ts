@@ -8,7 +8,7 @@ describe("city matching",()=>{
 });
 describe("temperature display",()=>{
  it("shows – instead of undefined°",()=>{expect(fmtTemp(undefined)).toBe("–");expect(fmtTemp(null)).toBe("–");expect(fmtTemp(NaN)).toBe("–");expect(fmtTemp(0)).toBe("0");expect(tomorrowLine({unit:"C"})).toBe("Tomorrow –°C to –°C.");expect(tomorrowLine({unit:"C",tomorrowMin:7.9,tomorrowMax:11.7})).toBe("Tomorrow 7.9°C to 11.7°C.");expect(tomorrowLine(null)).toBe("")});
- it("uses the briefing unit for the 3-day row (US °F)",()=>{expect(displayUnit({unit:"F"})).toBe("F");expect(displayUnit({unit:"°F"})).toBe("F");expect(displayUnit(null)).toBe("C");expect(dayRange(0,10,"F")).toBe("32°–50°F");expect(dayRange(5.4,10.6,"C")).toBe("5°–11°C");expect(dayRange(null,10,"C")).toBe("–°–10°C");expect(tomorrowLine({unit:"F",tomorrowMin:40,tomorrowMax:52})).toBe("Tomorrow 40°F to 52°F.")});
+ it("uses the briefing unit for the 3-day row (US °F)",()=>{expect(displayUnit({unit:"F"})).toBe("F");expect(displayUnit({unit:"°F"})).toBe("F");expect(displayUnit(null)).toBe("C");expect(dayRange(0,10,"F")).toBe("32° / 50°F");expect(dayRange(5.4,10.6,"C")).toBe("5° / 11°C");expect(dayRange(null,10,"C")).toBe("–° / 10°C");expect(tomorrowLine({unit:"F",tomorrowMin:40,tomorrowMax:52})).toBe("Tomorrow 40°F to 52°F.")});
 });
 describe("paid briefing city",()=>{
  it("reads the city the briefing was fetched for",async()=>{const {briefCity}=await import("../src/display");expect(briefCity({city:"London"},CITIES)).toBe("London");expect(briefCity({city:"İstanbul"},CITIES)).toBe("Istanbul");expect(briefCity({},CITIES)).toBeUndefined();expect(briefCity(null,CITIES)).toBeUndefined();expect(briefCity({city:"Berlin"},CITIES)).toBeUndefined()});
