@@ -36,7 +36,18 @@ export function dayRange(minC:unknown,maxC:unknown,unit:Unit):string{
  return `${fmtTemp(toUnit(minC,unit),true)}° / ${fmtTemp(toUnit(maxC,unit),true)}°${unit}`;
 }
 
-/** The supported city a paid briefing is for, read from the briefing itself (the agent echoes `city`). */
+/** The city a paid briefing is for, read from the briefing itself (the agent echoes `city`): the quick-pick name when it is one, else the agent's name. */
 export function briefCity(brief:any,cities:string[]):string|undefined{
- return typeof brief?.city==="string"?matchCity(brief.city,cities):undefined;
+ if(typeof brief?.city!=="string"||!brief.city.trim())return undefined;
+ return matchCity(brief.city,cities)??brief.city.trim();
+}
+
+/** Keep a typed city to something sane before it goes into a URL: at most 80 characters, no control characters. */
+export function cleanCityInput(v:string):string{
+ return v.replace(/[\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").trim().slice(0,80);
+}
+
+/** Escape text for innerHTML (city names now come from user input and the agent). */
+export function esc(v:unknown):string{
+ return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
 }

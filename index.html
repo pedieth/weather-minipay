@@ -1,8 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Will it rain tomorrow?</title><meta name="description" content="Simple weather answers powered by the x402 Weather Agent on Celo. First question free, then $0.01 USDT."><link rel="icon" href="/logo.png"><link rel="apple-touch-icon" href="/logo.png"><link rel="stylesheet" href="/src/style.css"></head><body><main>
-<header><img class="logo" src="/logo.png" alt="Will it rain tomorrow? logo" width="64" height="64"><h1>Will it rain tomorrow?</h1><p>Pick a city. First answer is free.</p></header>
+<header><img class="logo" src="/logo.png" alt="Will it rain tomorrow? logo" width="64" height="64"><h1>Will it rain tomorrow?</h1><p>Any city. First answer is free.</p></header>
 <section class="card">
 <label for="city">City</label>
-<input id="city" list="cities" placeholder="Search a city" autocomplete="off">
+<input id="city" list="cities" placeholder="Search any city, e.g. Lagos or Paris, FR" maxlength="80" enterkeyhint="search" autocapitalize="words" autocomplete="off">
 <datalist id="cities"></datalist>
 <div id="chips" class="chips" aria-label="Popular cities"></div>
 <div class="row"><button id="locate" class="ghost">Use my location</button><button id="ask">Get free answer</button></div>
@@ -10,5 +10,5 @@
 <div id="status" role="status" aria-live="polite"></div>
 <div id="result" class="hidden"></div>
 </section>
-<footer><p class="powered">Powered by x402 Weather Agent<span>ERC-8004 agent #10170</span></p><p class="muted">16 cities. 3-day view by MET Norway.<br>No account, no tracking.</p><p class="muted by">Developer: <a href="https://github.com/pedieth" target="_blank" rel="noopener">@pedieth</a> on GitHub<br>Not operated by MiniPay.</p><p class="links"><a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> · <a href="https://github.com/pedieth/weather-minipay/issues" target="_blank" rel="noopener">Support</a></p></footer>
+<footer><p class="powered">Powered by x402 Weather Agent<span>ERC-8004 agent #10170</span></p><p class="muted">Any city with 5,000+ people. 3-day view by MET Norway, places by GeoNames.<br>No account, no tracking.</p><p class="muted by">Developer: <a href="https://github.com/pedieth" target="_blank" rel="noopener">@pedieth</a> on GitHub<br>Not operated by MiniPay.</p><p class="links"><a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> · <a href="https://github.com/pedieth/weather-minipay/issues" target="_blank" rel="noopener">Support</a></p></footer>
 </main><script type="module" src="/src/main.ts"></script></body></html>

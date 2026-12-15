@@ -13,3 +13,16 @@ test("accepts İstanbul with Turkish dotted I",async({page})=>{
  await expect(page.getByText(/likely rain tomorrow in Istanbul/)).toBeVisible();
  await expect(page.locator("#result")).not.toContainText("undefined");
 });
+test("any city: free answer for a city outside the quick picks",async({page})=>{
+ await page.route("**/api/forecast**",r=>r.fulfill({json:{...fc.json,place:{name:"Lagos",label:"Lagos, Nigeria",query:"Lagos, NG"}}}));
+ await page.goto("/");await page.fill("#city","lagos");await page.press("#city","Enter");
+ await expect(page.getByText(/likely rain tomorrow in Lagos/)).toBeVisible();
+ await expect(page.locator("#result")).toContainText("Lagos, Nigeria");
+ await expect(page.locator("#city")).toHaveValue("Lagos, NG");
+});
+test("unknown city shows the agent's hint and charges nothing",async({page})=>{
+ await page.route("**/api/forecast**",r=>r.fulfill({status:400,json:{error:'No city called "xyzqq" found. Try "City, Country", for example "Paris, FR".'}}));
+ await page.goto("/");await page.fill("#city","xyzqq");await page.click("#ask");
+ await expect(page.locator("#status")).toContainText("City, Country");
+ await expect(page.getByText(/Get free answer/)).toBeVisible();
+});

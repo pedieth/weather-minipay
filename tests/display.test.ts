@@ -11,5 +11,9 @@ describe("temperature display",()=>{
  it("uses the briefing unit for the 3-day row (US °F)",()=>{expect(displayUnit({unit:"F"})).toBe("F");expect(displayUnit({unit:"°F"})).toBe("F");expect(displayUnit(null)).toBe("C");expect(dayRange(0,10,"F")).toBe("32° / 50°F");expect(dayRange(5.4,10.6,"C")).toBe("5° / 11°C");expect(dayRange(null,10,"C")).toBe("–° / 10°C");expect(tomorrowLine({unit:"F",tomorrowMin:40,tomorrowMax:52})).toBe("Tomorrow 40°F to 52°F.")});
 });
 describe("paid briefing city",()=>{
- it("reads the city the briefing was fetched for",async()=>{const {briefCity}=await import("../src/display");expect(briefCity({city:"London"},CITIES)).toBe("London");expect(briefCity({city:"İstanbul"},CITIES)).toBe("Istanbul");expect(briefCity({},CITIES)).toBeUndefined();expect(briefCity(null,CITIES)).toBeUndefined();expect(briefCity({city:"Berlin"},CITIES)).toBeUndefined()});
+ it("reads the city the briefing was fetched for",async()=>{const {briefCity}=await import("../src/display");expect(briefCity({city:"London"},CITIES)).toBe("London");expect(briefCity({city:"İstanbul"},CITIES)).toBe("Istanbul");expect(briefCity({},CITIES)).toBeUndefined();expect(briefCity(null,CITIES)).toBeUndefined();expect(briefCity({city:"Berlin"},CITIES)).toBe("Berlin")});
+});
+describe("any city",()=>{
+ it("briefCity returns the agent's name for cities outside the quick picks",async()=>{const {briefCity}=await import("../src/display");expect(briefCity({city:"Lagos"},CITIES)).toBe("Lagos");expect(briefCity({city:" "},CITIES)).toBeUndefined()});
+ it("cleans typed input and escapes HTML",async()=>{const {cleanCityInput,esc}=await import("../src/display");expect(cleanCityInput("  São\tPaulo \n")).toBe("São Paulo");expect(cleanCityInput("x".repeat(200))).toHaveLength(80);expect(esc('<img src=x onerror="a">&')).toBe("&lt;img src=x onerror=&quot;a&quot;&gt;&amp;")});
 });
