@@ -19,3 +19,14 @@ describe("toDaily",()=>{
  it("handles an empty response",()=>{expect(toDaily({},"Europe/Paris").time).toEqual([])});
  it("covers all 16 cities with a time zone",()=>{expect(Object.keys(CITIES)).toHaveLength(16);for(const c of Object.values(CITIES))expect(()=>new Intl.DateTimeFormat("en",{timeZone:c.tz})).not.toThrow()});
 });
+import {presetPlace,placeFromAgent} from "../src/forecast";
+describe("places",()=>{
+ it("quick picks keep their short query",()=>{expect(presetPlace("NYC")).toMatchObject({name:"NYC",query:"NYC",tz:"America/New_York"});expect(presetPlace("Berlin")).toBeUndefined()});
+ it("agent places carry region and country so the paid briefing hits the same place",()=>{
+  const p=placeFromAgent({name:"Springfield",admin1:"Illinois",country:"US",countryName:"United States",lat:39.8,lon:-89.6,timezone:"America/Chicago"});
+  expect(p).toEqual({name:"Springfield",label:"Springfield, Illinois, United States",query:"Springfield, Illinois, US",tz:"America/Chicago",lat:39.8,lon:-89.6});
+  const l=placeFromAgent({name:"Lagos",admin1:"Lagos",country:"NG",countryName:"Nigeria",lat:6.45,lon:3.39,timezone:"Africa/Lagos"});
+  expect(l?.query).toBe("Lagos, NG");expect(l?.label).toBe("Lagos, Nigeria");
+ });
+ it("rejects incomplete or bad agent places",()=>{expect(placeFromAgent(null)).toBeUndefined();expect(placeFromAgent({name:"X",lat:1,lon:2})).toBeUndefined();expect(placeFromAgent({name:"X",lat:1,lon:2,timezone:"Not/AZone"})).toBeUndefined();expect(placeFromAgent({name:"",lat:1,lon:2,timezone:"UTC"})).toBeUndefined()});
+});
