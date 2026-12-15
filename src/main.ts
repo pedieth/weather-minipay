@@ -3,7 +3,7 @@ import {matchCity,briefCity,tomorrowLine,dayRange,displayUnit} from "./display";
 import {CITIES} from "./forecast";
 const $=(id:string)=>document.getElementById(id)!;const cityEl=$("city") as HTMLInputElement,ask=$("ask") as HTMLButtonElement,status=$("status"),result=$("result");
 $("cities").innerHTML=Object.keys(CITIES).map(c=>`<option value="${c}">`).join("");
-const POPULAR=["London","NYC","Dubai","Istanbul","Tokyo","Paris"];
+const POPULAR=["London","NYC","Dubai","Istanbul"];
 function chips(){const el=document.getElementById("chips");if(!el)return;el.innerHTML=POPULAR.map(c=>`<button type="button" class="chip${cityEl.value===c?" on":""}" data-city="${c}">${c}</button>`).join("");el.querySelectorAll(".chip").forEach(b=>{(b as HTMLButtonElement).onclick=()=>{cityEl.value=(b as HTMLElement).dataset.city!;localStorage.setItem("last-city",cityEl.value);chips()}})}
 const lastCity=localStorage.getItem("last-city");if(lastCity&&CITIES[lastCity])cityEl.value=lastCity;chips();cityEl.addEventListener("input",chips);
 const eth=(window as any).ethereum as Provider|undefined;const isMiniPay=!!eth?.isMiniPay;let account="";
