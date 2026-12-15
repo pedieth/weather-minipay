@@ -3,6 +3,9 @@ import {matchCity,briefCity,tomorrowLine,dayRange,displayUnit} from "./display";
 import {CITIES} from "./forecast";
 const $=(id:string)=>document.getElementById(id)!;const cityEl=$("city") as HTMLInputElement,ask=$("ask") as HTMLButtonElement,status=$("status"),result=$("result");
 $("cities").innerHTML=Object.keys(CITIES).map(c=>`<option value="${c}">`).join("");
+const POPULAR=["London","NYC","Dubai","Istanbul","Tokyo","Paris"];
+function chips(){const el=document.getElementById("chips");if(!el)return;el.innerHTML=POPULAR.map(c=>`<button type="button" class="chip${cityEl.value===c?" on":""}" data-city="${c}">${c}</button>`).join("");el.querySelectorAll(".chip").forEach(b=>{(b as HTMLButtonElement).onclick=()=>{cityEl.value=(b as HTMLElement).dataset.city!;localStorage.setItem("last-city",cityEl.value);chips()}})}
+const lastCity=localStorage.getItem("last-city");if(lastCity&&CITIES[lastCity])cityEl.value=lastCity;chips();cityEl.addEventListener("input",chips);
 const eth=(window as any).ethereum as Provider|undefined;const isMiniPay=!!eth?.isMiniPay;let account="";
 const freeUsed=()=>localStorage.getItem("free-used")==="1";
 function refresh(){ask.textContent=freeUsed()?"Pay $0.01 USDT and ask":"Get free answer";$("price").textContent=freeUsed()?"Price: $0.01 USDT on Celo, plus a small network fee. Shown before you confirm.":"First question free. After that: $0.01 USDT per question.";
@@ -22,7 +25,11 @@ function show(city:string,brief:any,fc:any,paid:boolean){
  result.className="";result.innerHTML=`<p class="answer">${yes?"Yes, likely rain tomorrow in "+city+".":"No, rain is unlikely tomorrow in "+city+"."}</p>
  <p>${rain!=null?"Rain chance tomorrow: "+rain+"%.":mm!=null?"Expected rain tomorrow: "+mm+" mm.":""} ${tomorrowLine(brief)}</p>
  <div class="days">${(fc?.daily?.time??[]).map((d:string,i:number)=>`<div class="day${i===1?" tomorrow":""}"><span class="dname">${i===1?"Tomorrow":new Date(d+"T12:00").toLocaleDateString("en",{weekday:"short"})}</span><span class="temp">${dayRange(fc.daily.temperature_2m_min[i],fc.daily.temperature_2m_max[i],unit)}</span><span class="mm">💧 ${Math.round((fc.daily.precipitation_sum[i]??0)*10)/10} mm</span></div>`).join("")}</div>
- <p class="muted src">${paid?"Paid briefing from the agent. ":""}${fc?"Forecast data: MET Norway.":""}</p>`}
+ <p class="verdict">${yes?"☔ Take an umbrella tomorrow.":"☀️ No umbrella needed tomorrow."}</p>
+ <button type="button" id="share" class="share">Share this answer</button>
+ <p class="muted src">${paid?"Paid briefing from the agent. ":""}${fc?"Forecast data: MET Norway.":""}</p>`;
+ const text=(yes?"Yes, likely rain tomorrow in ":"No, rain is unlikely tomorrow in ")+city+(rain!=null?". Rain chance "+rain+"%.":".")+" https://weather-minipay.pages.dev";
+ const sh=document.getElementById("share") as HTMLButtonElement|null;if(sh)sh.onclick=async()=>{try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);sh.textContent="Copied" }}catch{}}}
 const sleep=(ms:number)=>new Promise(r=>setTimeout(r,ms));
 async function redeem(tx:string,city:string){for(let i=0;i<10;i++){const r=await fetch("/api/minipay/briefing",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({tx,city})});const b=await r.json().catch(()=>({}));if(r.ok)return b;if(shouldClearPending(r.status)){localStorage.removeItem("pending-payment");throw new Error(b.error||"That payment can no longer be used. Tap again to pay fresh.")}if([404,502,503].includes(r.status)){await sleep(2500);continue}throw new Error(b.error||"The briefing could not be delivered. Your payment stays valid for 30 minutes; tap again to retry without paying again.")}throw new Error("Still confirming. Tap again to retry the same payment, no new charge.")}
 async function liveAccepts(city:string):Promise<Accept[]>{const r=await fetch(`/api/briefing?city=${encodeURIComponent(city)}`);if(r.status!==402)throw new Error("The weather agent is down right now. Nothing was charged.");return parseChallenge(r.headers.get("payment-required"),await r.json().catch(()=>null))}
@@ -56,7 +63,7 @@ async function payX402(city:string){
  const {header}=paymentHeader(accept,account,sig,nonce,now);
  const r=await fetch(url,{headers:{"payment-signature":header}});const b=await r.json().catch(()=>({}));if(!r.ok)throw new Error(b.error||"Payment was not accepted. Check your wallet before retrying.");return b}
 const once=new Once();
-ask.onclick=()=>once.run(async()=>{ask.disabled=true;status.className="";try{const city=resolveCity();status.textContent="Checking the sky...";const fc=await forecast(city);
+ask.onclick=()=>once.run(async()=>{ask.disabled=true;status.className="";try{const city=resolveCity();localStorage.setItem("last-city",city);chips();status.textContent="Checking the sky...";const fc=await forecast(city);
  if(!freeUsed()){show(city,null,fc,false);localStorage.setItem("free-used","1");status.textContent=""}
  else{const brief=isMiniPay?await payMiniPay(city):await payX402(city);
   const paidCity=briefCity(brief,Object.keys(CITIES))??city;const fcPaid=paidCity===city?fc:await forecast(paidCity).catch(()=>null);
