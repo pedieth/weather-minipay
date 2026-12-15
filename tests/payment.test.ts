@@ -24,3 +24,9 @@ describe("payment flow",()=>{
 describe("no-wallet smoke",()=>{
  it("renders free path without wallet",async()=>{document.body.innerHTML=`<input id="city"><datalist id="cities"></datalist><button id="locate"></button><button id="ask"></button><p id="price"></p><p id="wallet"></p><div id="status"></div><div id="result"></div>`;delete (window as any).ethereum;await import("../src/main");expect(document.getElementById("wallet")!.textContent).toMatch(/No wallet/);expect(document.getElementById("ask")!.textContent).toMatch(/free/i)});
 });
+
+describe("share text",()=>{
+ it("keeps rain chance when present",async()=>{const {shareText}=await import("../src/main");expect(shareText("London",true,70,2.34)).toBe("Yes, likely rain tomorrow in London. Rain chance 70%. Take an umbrella. https://weather-minipay.pages.dev")});
+ it("falls back to expected rain mm rounded to 1 decimal",async()=>{const {shareText}=await import("../src/main");expect(shareText("Dubai",false,null,0.04)).toBe("No, rain is unlikely tomorrow in Dubai. Expected rain: 0 mm. No umbrella needed. https://weather-minipay.pages.dev")});
+ it("keeps plain text when neither exists",async()=>{const {shareText}=await import("../src/main");expect(shareText("Dubai",false,null,null)).toBe("No, rain is unlikely tomorrow in Dubai. No umbrella needed. https://weather-minipay.pages.dev")});
+});
