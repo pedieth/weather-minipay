@@ -1,0 +1,16 @@
+# Will it rain tomorrow?
+
+> MiniPay mini app: ask whether it will rain tomorrow in any city. The first answer is free; after that each answer costs $0.01 USDT on Celo.
+
+- App: https://weather-minipay.pages.dev
+- Terms: https://weather-minipay.pages.dev/terms.html
+- Privacy: https://weather-minipay.pages.dev/privacy.html
+
+## For agents
+
+The forecasts come from the x402 Weather Agent (ERC-8004 agent #10170), which agents can call directly:
+
+- Agent: https://x402-weather-agent.onrender.com
+- Agent docs for LLMs: https://x402-weather-agent.onrender.com/llms.txt
+- Free any-city weather: https://x402-weather-agent.onrender.com/weather?city=London
+- MCP server: https://x402-weather-agent.onrender.com/mcp
